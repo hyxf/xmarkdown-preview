@@ -33,7 +33,7 @@ xMark 是一个轻量的 VS Code Markdown 预览扩展。它使用 [`markdown-it
 
 代码块使用 highlight.js 进行语法高亮，默认使用 GitHub 代码主题，也可单独选择其他 highlight.js 主题。代码块标题区会显示语言；鼠标移入代码块时显示 Copy 按钮。Bash、Shell 和 Zsh 代码块还会显示 Run 按钮。点击后，代码会写入扩展存储目录中的临时脚本，并作为 VS Code Task 在集成终端中运行；任务结束后脚本会删除。可在预览选项菜单中选择 Bash 或 Zsh 作为执行解释器，选择保存在 VS Code 全局状态中。运行需要系统中可调用所选解释器。
 
-预览界面提供目录、同步源文件、缩放、Markdown 预览主题、代码块主题、脚本执行解释器和导出控件。可从预览选项菜单的 **Export > html** 导出单个 HTML 文件，当前预览主题和代码主题会写入文件。预览主题提供 Bill 和 GitHub 的 Light、Dark 版本，默认使用 GitHub Light。主题和执行解释器选择会保存在 VS Code 全局状态中，并立即应用于打开的预览及后续预览。预览选项菜单从工具栏的“…”按钮打开，不会由右键触发。
+预览界面提供目录、同步源文件、缩放、Markdown 预览主题、代码块主题、脚本执行解释器和导出控件。可从预览选项菜单的 **Export > html** 导出单个 HTML 文件，当前预览主题和代码主题会写入文件。导出成功后，可在提示中选择用默认浏览器打开 HTML，或打开其所在文件夹。预览主题提供 Bill 和 GitHub 的 Light、Dark 版本，默认使用 GitHub Light。主题和执行解释器选择会保存在 VS Code 全局状态中，并立即应用于打开的预览及后续预览。预览选项菜单从工具栏的“…”按钮打开，不会由右键触发。
 
 扩展还支持 Emoji 短代码、GitHub 风格任务列表、GitHub Alerts，以及 `info`、`note`、`tip`、`warning` 和 `danger` 容器。容器语法示例：
 

@@ -895,9 +895,16 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
         destination,
         new TextEncoder().encode(output),
       );
-      void vscode.window.showInformationMessage(
+      const action = await vscode.window.showInformationMessage(
         `Exported HTML to ${destination.fsPath || destination.path}`,
+        'Open in Browser',
+        'Open Containing Folder',
       );
+      if (action === 'Open in Browser') {
+        await vscode.env.openExternal(destination);
+      } else if (action === 'Open Containing Folder') {
+        await vscode.commands.executeCommand('revealFileInOS', destination);
+      }
     } catch (error) {
       console.warn('[xMark] Could not export HTML.', error);
       void vscode.window.showErrorMessage(
