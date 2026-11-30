@@ -406,6 +406,7 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
   private renderMarkdown(
     webview: vscode.Webview,
     document: vscode.TextDocument,
+    rewriteRelativeImages = true,
   ): { html: string; tocHTML: string } {
     const markdown = new MarkdownIt({
       html: false,
@@ -417,12 +418,11 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
           return '';
         }
         try {
-          return `<pre class="xmark-code-block"><code class="hljs language-${languageId}">${
-            hljs.highlight(code, {
-              language: languageId,
-              ignoreIllegals: true,
-            }).value
-          }</code></pre>`;
+          return `<pre class="xmark-code-block"><code class="hljs language-${languageId}">${hljs.highlight(code, {
+            language: languageId,
+            ignoreIllegals: true,
+          }).value
+            }</code></pre>`;
         } catch {
           return '';
         }
@@ -514,7 +514,11 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
     markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
       const token = tokens[index];
       const source = token.attrGet('src');
-      if (typeof source === 'string' && this.isRelativeResource(source)) {
+      if (
+        rewriteRelativeImages &&
+        typeof source === 'string' &&
+        this.isRelativeResource(source)
+      ) {
         const suffixIndex = source.search(/[?#]/);
         const imagePath =
           suffixIndex < 0 ? source : source.slice(0, suffixIndex);
@@ -660,6 +664,10 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
       await this.updatePreview(target, document);
       return;
     }
+    if (request?.command === 'exportHtml') {
+      await this.exportHtml(sourceUri);
+      return;
+    }
     if (
       request?.command === 'copyCode' &&
       typeof request.id === 'string' &&
@@ -715,12 +723,12 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
         const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
         const task = workspaceFolder
           ? new vscode.Task(
-              taskDefinition,
-              workspaceFolder,
-              taskName,
-              'xMark',
-              process,
-            )
+            taskDefinition,
+            workspaceFolder,
+            taskName,
+            'xMark',
+            process,
+          )
           : new vscode.Task(taskDefinition, taskName, 'xMark', process);
         task.presentationOptions = {
           reveal: vscode.TaskRevealKind.Always,
@@ -817,6 +825,62 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
       }
     } catch (error) {
       console.warn('[xMark] Could not open Markdown link.', error);
+    }
+  }
+
+  private async exportHtml(sourceUri: vscode.Uri): Promise<void> {
+    try {
+      const document = await vscode.workspace.openTextDocument(sourceUri);
+      const { html } = this.renderMarkdown(
+        { asWebviewUri: (uri) => uri } as vscode.Webview,
+        document,
+        false,
+      );
+      const resource = (...parts: string[]) =>
+        vscode.Uri.joinPath(this.context.extensionUri, ...parts);
+      const styles = await Promise.all([
+        vscode.workspace.fs.readFile(
+          resource('out', 'preview_theme', this.previewTheme),
+        ),
+        vscode.workspace.fs.readFile(
+          resource('out', 'highlightjs', this.getCodeTheme()),
+        ),
+        vscode.workspace.fs.readFile(resource('media', 'markdown-plugins.css')),
+      ]);
+      const css = styles
+        .map((style) => Buffer.from(style).toString('utf8'))
+        .join('\n');
+      const title =
+        sourceUri.path
+          .split('/')
+          .filter(Boolean)
+          .pop()
+          ?.replace(/\.[^.]+$/, '') || 'Markdown';
+      const output = `<!DOCTYPE html>\n<html lang="${vscode.env.language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)}</title><style>body{margin:0;padding:2rem;box-sizing:border-box}body[data-preview-theme="dark"]{background:#0d1117;color:#e6edf3}\n${css}</style></head><body data-preview-theme="${this.previewTheme.includes('dark') ? 'dark' : 'light'}"><main class="crossnote"><article class="markdown-preview">${html}</article></main></body></html>`;
+      const defaultName = `${title}.html`;
+      const destination = await vscode.window.showSaveDialog({
+        defaultUri: vscode.Uri.joinPath(
+          getDirectoryUri(sourceUri),
+          defaultName,
+        ),
+        filters: { HTML: ['html'] },
+        saveLabel: 'Export HTML',
+      });
+      if (!destination) {
+        return;
+      }
+      await vscode.workspace.fs.writeFile(
+        destination,
+        new TextEncoder().encode(output),
+      );
+      void vscode.window.showInformationMessage(
+        `Exported HTML to ${destination.fsPath || destination.path}`,
+      );
+    } catch (error) {
+      console.warn('[xMark] Could not export HTML.', error);
+      void vscode.window.showErrorMessage(
+        'Could not export the Markdown preview as HTML.',
+      );
     }
   }
 

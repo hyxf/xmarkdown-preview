@@ -64,6 +64,10 @@
           <button class="xmark-menu-item" data-action="submenu" data-submenu="execution-shell"><span class="xmark-menu-icon">&gt;_</span><span>Execution Shell</span><span class="xmark-menu-arrow">›</span></button>
           <div class="xmark-submenu" data-menu="execution-shell" hidden></div>
         </div>
+        <div class="xmark-menu-entry">
+          <button class="xmark-menu-item" data-action="submenu" data-submenu="export"><span class="xmark-menu-icon">⇧</span><span>Export</span><span class="xmark-menu-arrow">›</span></button>
+          <div class="xmark-submenu" data-menu="export" hidden></div>
+        </div>
       </nav>
     </header>
     <div class="xmark-layout">
@@ -167,6 +171,7 @@
   const executionShellMenu = document.querySelector(
     '[data-menu="execution-shell"]',
   );
+  const exportMenu = document.querySelector('[data-menu="export"]');
   [50, 60, 70, 80, 90, 100, 110, 125, 140, 150].forEach((value) =>
     addMenuOption(zoomMenu, `${value}%`, 'zoom', value, value === zoom),
   );
@@ -197,6 +202,7 @@
       value === executionShell,
     ),
   );
+  addMenuOption(exportMenu, 'html', 'export-html', 'html', false);
 
   const updateThemeClass = () => {
     body.dataset.previewTheme = previewTheme.includes('dark')
@@ -341,6 +347,9 @@
         command: 'setExecutionShell',
         args: ['', executionShell],
       });
+      closeMenu();
+    } else if (action === 'export-html') {
+      vscode.postMessage({ command: 'exportHtml' });
       closeMenu();
     }
   });
