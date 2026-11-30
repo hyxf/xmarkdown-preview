@@ -850,7 +850,7 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
         yaml: 'YAML',
       };
       const htmlWithCodeHeaders = html.replace(
-        /<pre class="xmark-code-block"><code class="hljs language-([^\"]+)">([\s\S]*?)<\/code><\/pre>/g,
+        /<pre class="xmark-code-block"><code class="hljs language-([^"]+)">([\s\S]*?)<\/code><\/pre>/g,
         (_match, language: string, codeBlock: string) => {
           const languageName =
             languageNames[language] ??
