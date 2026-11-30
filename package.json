@@ -212,7 +212,7 @@
         {
           "type": "webview",
           "id": "markdown-preview-bill.sidePanelView",
-          "name": "xMark Preview",
+          "name": "Markdown Preview",
           "icon": "media/side-panel-preview.svg"
         }
       ]
