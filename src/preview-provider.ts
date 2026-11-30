@@ -418,11 +418,12 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
           return '';
         }
         try {
-          return `<pre class="xmark-code-block"><code class="hljs language-${languageId}">${hljs.highlight(code, {
-            language: languageId,
-            ignoreIllegals: true,
-          }).value
-            }</code></pre>`;
+          return `<pre class="xmark-code-block"><code class="hljs language-${languageId}">${
+            hljs.highlight(code, {
+              language: languageId,
+              ignoreIllegals: true,
+            }).value
+          }</code></pre>`;
         } catch {
           return '';
         }
@@ -723,12 +724,12 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
         const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
         const task = workspaceFolder
           ? new vscode.Task(
-            taskDefinition,
-            workspaceFolder,
-            taskName,
-            'xMark',
-            process,
-          )
+              taskDefinition,
+              workspaceFolder,
+              taskName,
+              'xMark',
+              process,
+            )
           : new vscode.Task(taskDefinition, taskName, 'xMark', process);
         task.presentationOptions = {
           reveal: vscode.TaskRevealKind.Always,
@@ -836,6 +837,27 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
         document,
         false,
       );
+      const languageNames: Record<string, string> = {
+        bash: 'Bash',
+        c: 'C',
+        cpp: 'C++',
+        css: 'CSS',
+        javascript: 'JavaScript',
+        json: 'JSON',
+        markdown: 'Markdown',
+        python: 'Python',
+        typescript: 'TypeScript',
+        yaml: 'YAML',
+      };
+      const htmlWithCodeHeaders = html.replace(
+        /<pre class="xmark-code-block"><code class="hljs language-([^\"]+)">([\s\S]*?)<\/code><\/pre>/g,
+        (_match, language: string, codeBlock: string) => {
+          const languageName =
+            languageNames[language] ??
+            language.charAt(0).toUpperCase() + language.slice(1);
+          return `<div class="xmark-code-block-container"><div class="xmark-code-block-toolbar"><span class="xmark-code-language">${languageName}</span><button class="xmark-copy-code" type="button">Copy</button></div><pre class="xmark-code-block"><code class="hljs language-${language}">${codeBlock}</code></pre></div>`;
+        },
+      );
       const resource = (...parts: string[]) =>
         vscode.Uri.joinPath(this.context.extensionUri, ...parts);
       const styles = await Promise.all([
@@ -856,7 +878,7 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
           .filter(Boolean)
           .pop()
           ?.replace(/\.[^.]+$/, '') || 'Markdown';
-      const output = `<!DOCTYPE html>\n<html lang="${vscode.env.language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)}</title><style>body{margin:0;padding:2rem;box-sizing:border-box}body[data-preview-theme="dark"]{background:#0d1117;color:#e6edf3}\n${css}</style></head><body data-preview-theme="${this.previewTheme.includes('dark') ? 'dark' : 'light'}"><main class="crossnote"><article class="markdown-preview">${html}</article></main></body></html>`;
+      const output = `<!DOCTYPE html>\n<html lang="${vscode.env.language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)}</title><style>body{margin:0;padding:2rem;box-sizing:border-box}body[data-preview-theme="dark"]{background:#0d1117;color:#e6edf3}\n${css}</style></head><body data-preview-theme="${this.previewTheme.includes('dark') ? 'dark' : 'light'}"><main class="crossnote"><article class="markdown-preview">${htmlWithCodeHeaders}</article></main><script>document.addEventListener('click',async(event)=>{const button=event.target.closest('.xmark-copy-code');if(!button)return;const code=button.closest('.xmark-code-block-container')?.querySelector('code');if(!code)return;let copied=false;try{if(!navigator.clipboard?.writeText)throw new Error();await navigator.clipboard.writeText(code.textContent||'');copied=true;}catch{const textarea=document.createElement('textarea');textarea.value=code.textContent||'';textarea.style.position='fixed';textarea.style.opacity='0';document.body.append(textarea);textarea.select();copied=document.execCommand('copy');textarea.remove();}button.textContent=copied?'Copied':'Failed';setTimeout(()=>{button.textContent='Copy';},1500);});</script></body></html>`;
       const defaultName = `${title}.html`;
       const destination = await vscode.window.showSaveDialog({
         defaultUri: vscode.Uri.joinPath(
