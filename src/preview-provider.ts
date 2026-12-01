@@ -286,6 +286,12 @@ export default class PreviewProvider implements vscode.WebviewViewProvider {
         .catch((error: unknown) =>
           this.handleUnavailableSidePanelSource(sourceUri, error),
         );
+    } else {
+      view.webview.html = this.getHtml(
+        view.webview,
+        this.context.extensionUri,
+        '<section class="xmark-empty-state"><div class="xmark-empty-icon" aria-hidden="true">#</div><h1>欢迎使用 xMark</h1><p>打开一个 Markdown 文件，即可在这里预览。</p></section>',
+      );
     }
     void this.updateSidePanelContext();
   }
