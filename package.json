@@ -212,7 +212,7 @@
         {
           "type": "webview",
           "id": "markdown-preview-bill.sidePanelView",
-          "name": "Markdown Preview",
+          "name": "xMarkdown",
           "icon": "media/side-panel-preview.svg"
         }
       ]
@@ -221,7 +221,7 @@
       "secondarySidebar": [
         {
           "id": "markdown-preview-bill-side-panel",
-          "title": "Markdown Preview",
+          "title": "xMarkdown",
           "icon": "media/side-panel-preview.svg"
         }
       ]
